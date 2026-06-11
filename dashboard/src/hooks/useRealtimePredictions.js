@@ -15,14 +15,33 @@ export function useRealtimePredictions() {
 
   useEffect(() => {
     setLoading(true)
+    setError(null)
 
-    const unsubscribe = getPredictionsRealtime((data) => {
-      setPredictions(data)
+    try {
+      const unsubscribe = getPredictionsRealtime(
+        (data) => {
+          setPredictions(data)
+          setLoading(false)
+          setError(null)
+        },
+        (err) => {
+          console.error("[useRealtimePredictions] subscription error:", err)
+          setError(err?.message || "Failed to load predictions")
+          setLoading(false)
+        }
+      )
+
+      // Cleanup: unsubscribe on unmount
+      return () => {
+        if (typeof unsubscribe === "function") {
+          unsubscribe()
+        }
+      }
+    } catch (err) {
+      console.error("[useRealtimePredictions] error:", err)
+      setError(err?.message || "Failed to load predictions")
       setLoading(false)
-    })
-
-    // Cleanup: unsubscribe on unmount
-    return () => unsubscribe()
+    }
   }, [])
 
   return { predictions, loading, error }

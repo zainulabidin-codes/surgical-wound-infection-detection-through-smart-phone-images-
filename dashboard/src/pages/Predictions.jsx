@@ -82,10 +82,7 @@ export default function Predictions() {
       const name =
         userMap[p.userId] ||
         (p.userId ? p.userId.slice(0, 8) + "..." : "Unknown")
-      const prob =
-        p.probabilities?.infected != null
-          ? (p.probabilities.infected * 100).toFixed(2) + "%"
-          : "N/A"
+      const prob = getProbabilityDisplay(p.probabilities)
       const date = p.timestamp
         ? format(new Date(p.timestamp), "yyyy-MM-dd HH:mm:ss")
         : ""

@@ -2,8 +2,9 @@
  * Drawer.jsx — Right-side slide-in panel for detail views.
  * Slides in from the right using CSS animation.
  * Closes on overlay click, X button, or Escape key.
+ * Includes focus management and focus trap for accessibility.
  */
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { HiXMark } from "react-icons/hi2"
 
 /**
@@ -14,6 +15,68 @@ import { HiXMark } from "react-icons/hi2"
  * @param {React.ReactNode} props.children - Drawer body content.
  */
 export default function Drawer({ isOpen, onClose, title, children }) {
+  const drawerRef = useRef(null)
+  const previousFocusRef = useRef(null)
+
+  // Get all focusable elements
+  const getFocusableElements = () => {
+    if (!drawerRef.current) return []
+    const focusableSelectors = [
+      'button',
+      '[href]',
+      'input',
+      'select',
+      'textarea',
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(',')
+    return Array.from(drawerRef.current.querySelectorAll(focusableSelectors))
+  }
+
+  // Focus management and trap
+  useEffect(() => {
+    if (!isOpen) return
+
+    const previouslyFocusedElement = document.activeElement
+    previousFocusRef.current = previouslyFocusedElement
+
+    // Set initial focus to close button or first focusable element
+    const focusableElements = getFocusableElements()
+    if (focusableElements.length > 0) {
+      const closeButton = focusableElements[0]
+      closeButton?.focus()
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Tab') return
+
+      const focusableElements = getFocusableElements()
+      if (focusableElements.length === 0) return
+
+      const activeElement = document.activeElement
+      const focusedIndex = focusableElements.indexOf(activeElement)
+
+      if (e.shiftKey) {
+        if (focusedIndex <= 0) {
+          e.preventDefault()
+          focusableElements[focusableElements.length - 1].focus()
+        }
+      } else {
+        if (focusedIndex >= focusableElements.length - 1) {
+          e.preventDefault()
+          focusableElements[0].focus()
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocusedElement instanceof HTMLElement) {
+        previouslyFocusedElement.focus()
+      }
+    }
+  }, [isOpen])
+
   // Escape key closes drawer
   useEffect(() => {
     if (!isOpen) return
@@ -43,6 +106,7 @@ export default function Drawer({ isOpen, onClose, title, children }) {
     >
       {/* Drawer panel */}
       <div
+        ref={drawerRef}
         className="relative h-full flex flex-col slide-in-right"
         style={{
           width: "min(420px, 100vw)",

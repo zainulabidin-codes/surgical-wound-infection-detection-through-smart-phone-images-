@@ -252,17 +252,31 @@ export default function AdminDashboard() {
     setDataError('');
 
     try {
-      const [usersResult, predictionsResult, backendResult, mlResult] = await Promise.all([
+      const [usersResult, predictionsResult, backendResult, mlResult] = await Promise.allSettled([
         loadUsers(),
         loadPredictions(),
         probeService(`${getBackendBaseUrl()}/health`, 'Node backend'),
         probeService(`${getMlBaseUrl()}/health`, 'ML service'),
       ]);
 
-      setUsers(usersResult);
-      setPredictions(predictionsResult);
-      setBackendProbe({ ok: backendResult.ok, detail: backendResult.detail, loading: false });
-      setMlProbe({ ok: mlResult.ok, detail: mlResult.detail, loading: false });
+      setUsers(usersResult.status === 'fulfilled' ? usersResult.value : []);
+      setPredictions(predictionsResult.status === 'fulfilled' ? predictionsResult.value : []);
+      setBackendProbe(
+        backendResult.status === 'fulfilled'
+          ? { ok: backendResult.value.ok, detail: backendResult.value.detail, loading: false }
+          : { ok: false, detail: readError(backendResult.reason), loading: false },
+      );
+      setMlProbe(
+        mlResult.status === 'fulfilled'
+          ? { ok: mlResult.value.ok, detail: mlResult.value.detail, loading: false }
+          : { ok: false, detail: readError(mlResult.reason), loading: false },
+      );
+
+      const messages = [usersResult, predictionsResult, backendResult, mlResult]
+        .filter((result) => result.status === 'rejected')
+        .map((result: any) => readError(result.reason));
+
+      setDataError(messages.join(' · '));
     } catch (error) {
       setDataError(readError(error));
     } finally {

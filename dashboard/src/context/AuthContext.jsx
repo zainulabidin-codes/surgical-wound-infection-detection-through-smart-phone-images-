@@ -39,7 +39,12 @@ export function AuthProvider({ children }) {
    * Sign the current user out and clear auth state.
    */
   async function logout() {
-    await signOut(auth)
+    try {
+      await signOut(auth)
+    } catch (error) {
+      console.error("[AuthContext] logout error:", error)
+      throw error
+    }
   }
 
   const value = {

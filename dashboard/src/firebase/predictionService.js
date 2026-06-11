@@ -10,6 +10,8 @@ import {
   onSnapshot,
   query,
   where,
+  orderBy,
+  limit,
 } from "firebase/firestore"
 import { db } from "./config"
 
@@ -30,26 +32,30 @@ function sortByTimestampDesc(predictions) {
 
 /**
  * Subscribe to ALL predictions in real time.
- * Results are sorted by timestamp descending in JavaScript
- * (since timestamp is an ISO string, not a Firestore Timestamp).
+ * Results are sorted by timestamp descending in Firestore query.
  *
  * @param {function} callback - Called with sorted predictions array.
+ * @param {function} [errorCallback] - Called with error if subscription fails.
  * @returns {function} Unsubscribe function.
  */
-export function getPredictionsRealtime(callback) {
+export function getPredictionsRealtime(callback, errorCallback) {
   const predictionsRef = collection(db, PREDICTIONS_COLLECTION)
+  const q = query(predictionsRef, orderBy("timestamp", "desc"))
 
   const unsubscribe = onSnapshot(
-    predictionsRef,
+    q,
     (snapshot) => {
       const predictions = snapshot.docs.map((docSnap) => ({
         id: docSnap.id,
         ...docSnap.data(),
       }))
-      callback(sortByTimestampDesc(predictions))
+      callback(predictions)
     },
     (error) => {
       console.error("[predictionService] onSnapshot error:", error)
+      if (typeof errorCallback === "function") {
+        errorCallback(error)
+      }
       callback([])
     }
   )
@@ -87,13 +93,37 @@ export function getPredictionsByUser(userId, callback) {
 
 /**
  * Subscribe to the N most recent predictions in real time.
- * Internally uses getPredictionsRealtime and slices the result.
+ * Uses Firestore orderBy and limit for efficient queries.
  * @param {number} limitCount - Maximum number of predictions to return.
- * @param {function} callback - Called with sliced predictions array.
+ * @param {function} callback - Called with limited predictions array.
+ * @param {function} [errorCallback] - Called with error if subscription fails.
  * @returns {function} Unsubscribe function.
  */
-export function getRecentPredictions(limitCount, callback) {
-  return getPredictionsRealtime((predictions) => {
-    callback(predictions.slice(0, limitCount))
-  })
+export function getRecentPredictions(limitCount, callback, errorCallback) {
+  const predictionsRef = collection(db, PREDICTIONS_COLLECTION)
+  const q = query(
+    predictionsRef,
+    orderBy("timestamp", "desc"),
+    limit(limitCount)
+  )
+
+  const unsubscribe = onSnapshot(
+    q,
+    (snapshot) => {
+      const predictions = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+      }))
+      callback(predictions)
+    },
+    (error) => {
+      console.error("[predictionService] getRecentPredictions error:", error)
+      if (typeof errorCallback === "function") {
+        errorCallback(error)
+      }
+      callback([])
+    }
+  )
+
+  return unsubscribe
 }

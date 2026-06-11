@@ -25,14 +25,15 @@ export default function LoginScreen({ navigation }) {
   const handleLogin = async () => {
     setError('');
     setSuccess('');
+    const trimmedEmail = email.trim();
     
-    if (!email || !password) {
+    if (!trimmedEmail || !password) {
       setError('Please fill in all fields');
       return;
     }
     
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(trimmedEmail)) {
       setError('Please enter a valid email address');
       return;
     }
@@ -42,7 +43,7 @@ export default function LoginScreen({ navigation }) {
     setSuccess('Signing you in...');
     
     try {
-      await auth.signInWithEmailAndPassword(email, password);
+      await auth.signInWithEmailAndPassword(trimmedEmail, password);
       setSuccess('Login successful! Redirecting...');
       navigation.reset({
         index: 0,

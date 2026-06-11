@@ -224,7 +224,7 @@ export default function Analytics() {
                       <div
                         className="h-full rounded-full transition-all duration-700"
                         style={{
-                          width: `${(user.count / analytics.maxUserCount) * 100}%`,
+                          width: `${Math.min(100, (user.count / Math.max(1, analytics.maxUserCount)) * 100)}%`,
                           backgroundColor: "#A8E63C",
                         }}
                       />

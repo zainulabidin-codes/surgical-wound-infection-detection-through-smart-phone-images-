@@ -17,9 +17,10 @@ const USERS_COLLECTION = "users"
 /**
  * Subscribe to all users in real time.
  * @param {function} callback - Called with array of user objects on every change.
+ * @param {function} [errorCallback] - Called with error if subscription fails.
  * @returns {function} Unsubscribe function — call on component unmount.
  */
-export function getUsersRealtime(callback) {
+export function getUsersRealtime(callback, errorCallback) {
   const usersRef = collection(db, USERS_COLLECTION)
 
   const unsubscribe = onSnapshot(
@@ -39,6 +40,9 @@ export function getUsersRealtime(callback) {
     },
     (error) => {
       console.error("[userService] onSnapshot error:", error)
+      if (typeof errorCallback === "function") {
+        errorCallback(error)
+      }
       callback([])
     }
   )

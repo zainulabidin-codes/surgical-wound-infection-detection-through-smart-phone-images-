@@ -27,8 +27,9 @@ export default function SignupScreen({ navigation }) {
   const handleSignup = async () => {
     setError('');
     setSuccess('');
+    const trimmedEmail = email.trim();
 
-    if (!name || !email || !password || !confirmPassword) {
+    if (!name || !trimmedEmail || !password || !confirmPassword) {
       setError('Please fill in all fields');
       return;
     }
@@ -44,7 +45,7 @@ export default function SignupScreen({ navigation }) {
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(trimmedEmail)) {
       setError('Please enter a valid email address');
       return;
     }
@@ -54,7 +55,7 @@ export default function SignupScreen({ navigation }) {
     setSuccess('Creating your account...');
 
     try {
-      const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+      const userCredential = await auth.createUserWithEmailAndPassword(trimmedEmail, password);
       const user = userCredential.user;
 
       setSuccess('Account created successfully! Redirecting...');
@@ -67,7 +68,7 @@ export default function SignupScreen({ navigation }) {
 
       db.collection('users').doc(user.uid).set({
         name: name,
-        email: email,
+        email: trimmedEmail,
         createdAt: new Date().toISOString(),
       }).catch((firestoreError) => {
         console.error('Error saving user to Firestore:', firestoreError);

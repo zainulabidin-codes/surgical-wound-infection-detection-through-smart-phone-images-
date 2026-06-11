@@ -108,16 +108,19 @@ export default function Users() {
     setDrawerOpen(true)
   }
 
-  // User predictions for the drawer
-  const userPredictions = useMemo(() => {
+  // All user predictions (for counting)
+  const allUserPredictions = useMemo(() => {
     if (!selectedUser) return []
-    return predictions
-      .filter((p) => p.userId === selectedUser.id)
-      .slice(0, 5)
+    return predictions.filter((p) => p.userId === selectedUser.id)
   }, [predictions, selectedUser])
 
-  const userInfectedCount = userPredictions.filter((p) => p.riskLevel === "infected").length
-  const userHealthyCount = userPredictions.filter((p) => p.riskLevel === "healthy").length
+  // User predictions for the drawer (limited to last 5 for display)
+  const userPredictions = useMemo(() => {
+    return allUserPredictions.slice(0, 5)
+  }, [allUserPredictions])
+
+  const userInfectedCount = allUserPredictions.filter((p) => p.riskLevel === "infected").length
+  const userHealthyCount = allUserPredictions.filter((p) => p.riskLevel === "healthy").length
 
   return (
     <div className="space-y-5 fade-in">

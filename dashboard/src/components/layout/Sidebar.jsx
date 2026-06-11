@@ -3,6 +3,7 @@
  * Shows Clinical Curator branding, nav links, and admin info.
  * On mobile, hidden by default and toggled via isOpen prop.
  */
+import React from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import {
   HiOutlineHome,
@@ -29,13 +30,16 @@ const NAV_LINKS = [
 export default function Sidebar({ isOpen, onClose }) {
   const { currentUser, logout } = useAuth()
   const navigate = useNavigate()
+  const [logoutError, setLogoutError] = React.useState(null)
 
   async function handleLogout() {
     try {
+      setLogoutError(null)
       await logout()
       navigate("/login")
     } catch (err) {
       console.error("Logout failed:", err)
+      setLogoutError("Logout failed. Please try again.")
     }
   }
 
@@ -117,6 +121,19 @@ export default function Sidebar({ isOpen, onClose }) {
           className="px-4 py-4"
           style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
         >
+          {/* Logout error message */}
+          {logoutError && (
+            <div
+              className="mb-3 px-3 py-2 rounded-lg text-sm"
+              style={{
+                backgroundColor: "rgba(245, 130, 31, 0.1)",
+                color: "#F5821F",
+                border: "1px solid rgba(245, 130, 31, 0.2)",
+              }}
+            >
+              {logoutError}
+            </div>
+          )}
           {/* Admin avatar row */}
           <div className="flex items-center gap-3 mb-3 px-2">
             <div

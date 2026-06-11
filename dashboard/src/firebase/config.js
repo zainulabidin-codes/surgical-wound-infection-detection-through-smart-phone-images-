@@ -16,6 +16,16 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
+// Validate that all required Firebase config keys are present
+const requiredKeys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId']
+const missingKeys = requiredKeys.filter(key => !firebaseConfig[key])
+
+if (missingKeys.length > 0) {
+  const errorMsg = `Missing required Firebase environment variables: ${missingKeys.join(', ')}. Please check your .env file.`
+  console.error(errorMsg)
+  throw new Error(errorMsg)
+}
+
 const app = initializeApp(firebaseConfig)
 
 export const auth = getAuth(app)

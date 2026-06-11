@@ -15,14 +15,37 @@ export function useRealtimeUsers() {
 
   useEffect(() => {
     setLoading(true)
+    setError(null)
 
-    const unsubscribe = getUsersRealtime((data) => {
-      setUsers(data)
+    try {
+      const unsubscribe = getUsersRealtime(
+        (data) => {
+          setUsers(data)
+          setLoading(false)
+          setError(null)
+        },
+        (err) => {
+          console.error("[useRealtimeUsers] subscription error:", err)
+          setError(err?.message || "Failed to load users")
+          setLoading(false)
+        }
+      )
+
+      // Cleanup: unsubscribe the listener on component unmount
+      return () => {
+        if (typeof unsubscribe === "function") {
+          unsubscribe()
+        }
+      }
+    } catch (err) {
+      console.error("[useRealtimeUsers] error:", err)
+      setError(err?.message || "Failed to load users")
       setLoading(false)
-    })
+    }
+  }, [])
 
-    // Cleanup: unsubscribe the listener on component unmount
-    return () => unsubscribe()
+  return { users, loading, error }
+}
   }, [])
 
   return { users, loading, error }

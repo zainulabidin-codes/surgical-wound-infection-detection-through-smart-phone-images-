@@ -1,9 +1,9 @@
 /**
  * Modal.jsx — Centered dialog overlay for confirmations and detail views.
  * Closes on overlay click or pressing the X button.
- * Traps focus within the modal when open.
+ * Includes focus management and focus trapping for accessibility.
  */
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { HiXMark } from "react-icons/hi2"
 
 /**
@@ -15,6 +15,69 @@ import { HiXMark } from "react-icons/hi2"
  * @param {string}  [props.maxWidth="max-w-lg"] - Tailwind max-width class.
  */
 export default function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-lg" }) {
+  const modalRef = useRef(null)
+  const previousFocusRef = useRef(null)
+
+  // Get all focusable elements
+  const getFocusableElements = () => {
+    if (!modalRef.current) return []
+    const focusableSelectors = [
+      'button',
+      '[href]',
+      'input',
+      'select',
+      'textarea',
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(',')
+    return Array.from(modalRef.current.querySelectorAll(focusableSelectors))
+  }
+
+  // Focus trap and management
+  useEffect(() => {
+    if (!isOpen) return
+
+    const previouslyFocusedElement = document.activeElement
+    previousFocusRef.current = previouslyFocusedElement
+
+    // Set initial focus to first focusable element (usually the close button)
+    const focusableElements = getFocusableElements()
+    if (focusableElements.length > 0) {
+      focusableElements[0].focus()
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Tab') return
+
+      const focusableElements = getFocusableElements()
+      if (focusableElements.length === 0) return
+
+      const activeElement = document.activeElement
+      const focusedIndex = focusableElements.indexOf(activeElement)
+
+      if (e.shiftKey) {
+        // Shift+Tab: move focus backward, trap at the end
+        if (focusedIndex <= 0) {
+          e.preventDefault()
+          focusableElements[focusableElements.length - 1].focus()
+        }
+      } else {
+        // Tab: move focus forward, trap at the start
+        if (focusedIndex >= focusableElements.length - 1) {
+          e.preventDefault()
+          focusableElements[0].focus()
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocusedElement instanceof HTMLElement) {
+        previouslyFocusedElement.focus()
+      }
+    }
+  }, [isOpen])
+
   // Close on Escape key
   useEffect(() => {
     if (!isOpen) return
@@ -44,6 +107,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = "ma
     >
       {/* Modal card — stop click propagation so clicking inside doesn't close */}
       <div
+        ref={modalRef}
         className={`relative w-full ${maxWidth} rounded-2xl shadow-2xl fade-in`}
         style={{
           backgroundColor: "#242424",
