@@ -21,6 +21,18 @@ import { useRealtimeUsers } from "../hooks/useRealtimeUsers"
 import { useRealtimePredictions } from "../hooks/useRealtimePredictions"
 import { disableUser, enableUser, deleteUserDoc } from "../firebase/userService"
 
+/**
+ * Safely format a date string. Returns "N/A" if the value is missing or invalid.
+ * Prevents RangeError: Invalid time value from crashing the render.
+ * @param {string|undefined} dateStr - ISO date string from Firestore.
+ * @param {string} [formatStr="MMM dd, yyyy"] - date-fns format string.
+ */
+function safeDate(dateStr, formatStr = "MMM dd, yyyy") {
+  if (!dateStr) return "N/A"
+  const d = new Date(dateStr)
+  return isNaN(d.getTime()) ? "N/A" : format(d, formatStr)
+}
+
 const PAGE_SIZE = 10
 
 export default function Users() {
@@ -203,9 +215,7 @@ export default function Users() {
           emptyText="No users found"
           renderRow={(user, index) => {
             const initial = user.name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || "?"
-            const joinedDate = user.createdAt
-              ? format(new Date(user.createdAt), "MMM dd, yyyy")
-              : "—"
+            const joinedDate = safeDate(user.createdAt)
             const predCount = predictionCountMap[user.id] || 0
             const isDisabled = user.isDisabled === true
             const isToggling = actionLoading === user.id
@@ -377,11 +387,7 @@ export default function Users() {
               <InfoRow label="User ID" value={selectedUser.id} mono />
               <InfoRow
                 label="Joined"
-                value={
-                  selectedUser.createdAt
-                    ? format(new Date(selectedUser.createdAt), "MMMM dd, yyyy")
-                    : "—"
-                }
+                value={safeDate(selectedUser.createdAt, "MMMM dd, yyyy")}
               />
               <InfoRow
                 label="Total Predictions"
@@ -389,12 +395,12 @@ export default function Users() {
               />
               <InfoRow
                 label="Infected"
-                value={userPredictions.filter((p) => p.riskLevel === "infected").length}
+                value={userInfectedCount}
                 color="#F5821F"
               />
               <InfoRow
                 label="Healthy"
-                value={userPredictions.filter((p) => p.riskLevel === "healthy").length}
+                value={userHealthyCount}
                 color="#A8E63C"
               />
             </div>
@@ -421,9 +427,7 @@ export default function Users() {
                     >
                       <Badge type={p.riskLevel} />
                       <span className="text-xs" style={{ color: "#9A9A9A" }}>
-                        {p.timestamp
-                          ? format(new Date(p.timestamp), "MMM dd, yyyy")
-                          : "—"}
+                        {safeDate(p.timestamp)}
                       </span>
                     </div>
                   ))}

@@ -17,8 +17,10 @@ export function useRealtimeUsers() {
     setLoading(true)
     setError(null)
 
+    let unsubscribe
+
     try {
-      const unsubscribe = getUsersRealtime(
+      unsubscribe = getUsersRealtime(
         (data) => {
           setUsers(data)
           setLoading(false)
@@ -30,22 +32,18 @@ export function useRealtimeUsers() {
           setLoading(false)
         }
       )
-
-      // Cleanup: unsubscribe the listener on component unmount
-      return () => {
-        if (typeof unsubscribe === "function") {
-          unsubscribe()
-        }
-      }
     } catch (err) {
       console.error("[useRealtimeUsers] error:", err)
       setError(err?.message || "Failed to load users")
       setLoading(false)
     }
-  }, [])
 
-  return { users, loading, error }
-}
+    // Cleanup: unsubscribe the listener on component unmount
+    return () => {
+      if (typeof unsubscribe === "function") {
+        unsubscribe()
+      }
+    }
   }, [])
 
   return { users, loading, error }

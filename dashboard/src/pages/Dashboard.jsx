@@ -25,6 +25,18 @@ import { useRealtimeUsers } from "../hooks/useRealtimeUsers"
 import { useRealtimePredictions } from "../hooks/useRealtimePredictions"
 import { useAnalytics } from "../hooks/useAnalytics"
 
+/**
+ * Safely format a date string. Returns "N/A" if the value is missing or invalid.
+ * Prevents RangeError: Invalid time value from crashing the render.
+ * @param {string|undefined} dateStr - ISO date string from Firestore.
+ * @param {string} [formatStr="MMM dd, yyyy"] - date-fns format string.
+ */
+function safeDate(dateStr, formatStr = "MMM dd, yyyy") {
+  if (!dateStr) return "N/A"
+  const d = new Date(dateStr)
+  return isNaN(d.getTime()) ? "N/A" : format(d, formatStr)
+}
+
 // Custom dark tooltip for Recharts
 function DarkTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null
@@ -202,7 +214,7 @@ export default function Dashboard() {
               userMap[prediction.userId] ||
               (prediction.userId ? prediction.userId.slice(0, 8) + "..." : "Unknown")
             const date = prediction.timestamp
-              ? format(new Date(prediction.timestamp), "MMM dd, yyyy h:mm a")
+              ? safeDate(prediction.timestamp, "MMM dd, yyyy h:mm a")
               : "—"
 
             return (

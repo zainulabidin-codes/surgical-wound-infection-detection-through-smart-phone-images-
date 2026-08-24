@@ -19,6 +19,18 @@ import Modal from "../components/ui/Modal"
 import { useRealtimePredictions } from "../hooks/useRealtimePredictions"
 import { useRealtimeUsers } from "../hooks/useRealtimeUsers"
 
+/**
+ * Safely format a date string. Returns "N/A" if the value is missing or invalid.
+ * Prevents RangeError: Invalid time value from crashing the render.
+ * @param {string|undefined} dateStr - ISO date string from Firestore.
+ * @param {string} [formatStr="MMM dd, yyyy"] - date-fns format string.
+ */
+function safeDate(dateStr, formatStr = "MMM dd, yyyy") {
+  if (!dateStr) return "N/A"
+  const d = new Date(dateStr)
+  return isNaN(d.getTime()) ? "N/A" : format(d, formatStr)
+}
+
 export default function Predictions() {
   const { predictions, loading: predictionsLoading } = useRealtimePredictions()
   const { users, loading: usersLoading } = useRealtimeUsers()
@@ -83,9 +95,7 @@ export default function Predictions() {
         userMap[p.userId] ||
         (p.userId ? p.userId.slice(0, 8) + "..." : "Unknown")
       const prob = getProbabilityDisplay(p.probabilities)
-      const date = p.timestamp
-        ? format(new Date(p.timestamp), "yyyy-MM-dd HH:mm:ss")
-        : ""
+      const date = safeDate(p.timestamp, "yyyy-MM-dd HH:mm:ss")
       rows.push([name, p.riskLevel || "", prob, date])
     })
 
@@ -269,7 +279,7 @@ export default function Predictions() {
               userMap[prediction.userId] ||
               (prediction.userId ? prediction.userId.slice(0, 8) + "..." : "Unknown")
             const date = prediction.timestamp
-              ? format(new Date(prediction.timestamp), "MMM dd, yyyy hh:mm a")
+              ? safeDate(prediction.timestamp, "MMM dd, yyyy hh:mm a")
               : "—"
             const prob = getProbabilityDisplay(prediction.probabilities)
 
@@ -427,10 +437,7 @@ export default function Predictions() {
               </p>
               <p className="text-sm text-white">
                 {selectedPrediction.timestamp
-                  ? format(
-                      new Date(selectedPrediction.timestamp),
-                      "MMMM dd, yyyy 'at' h:mm:ss a"
-                    )
+                  ? safeDate(selectedPrediction.timestamp, "MMMM dd, yyyy 'at' h:mm:ss a")
                   : "—"}
               </p>
             </div>
