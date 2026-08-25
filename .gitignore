@@ -2,10 +2,11 @@
 node_modules/
 backend/node_modules/
 frontend/node_modules/
-# Environment
+# Environment & Sensitive Configs
 .env
 .env.local
 .env.*.local
+frontend/config/firebase.js
 
 # Python
 ml/venv/
