@@ -280,4 +280,3 @@ To test the mobile frontend app on a physical smartphone (Android or iOS):
 | `POST` | `/predict`       | Returns risk level (`healthy` / `infected`) and probability scores. |
 
 ---
-
